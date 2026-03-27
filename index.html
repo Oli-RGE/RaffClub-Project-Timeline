@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Timeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Poppins', sans-serif;
+  background: #0d0d0d;
+  color: #e0e0e0;
+  padding: 28px 24px 40px;
+  min-height: 100vh;
+}
+h1 { font-size: 18px; font-weight: 700; color: #FFDE14; letter-spacing: -0.3px; }
+.sub { font-size: 10px; color: #333; margin: 4px 0 26px; }
+.wrap { overflow-x: auto; padding-bottom: 4px; }
+
+.row { display: flex; position: relative; }
+
+.lbl {
+  width: 236px; flex-shrink: 0;
+  display: flex; align-items: center;
+  padding-right: 12px;
+  font-size: 10px;
+  color: #c8c8c8; /* default: near-white */
+  min-height: 28px; line-height: 1.35;
+}
+/* Pre-work stays muted grey */
+.lbl.pre  { color: #484848; font-style: italic; }
+/* Milestones: bold, white, with left accent bar handled on .row */
+.lbl.ms   { color: #ffffff; font-weight: 600; font-size: 10.5px; padding-left: 8px; }
+/* External: category-tinted */
+.lbl.ext  { color: #686868; }
+
+.chart { position: relative; flex-shrink: 0; min-height: 28px; }
+
+/* Milestone row accent */
+.row.ms-row {
+  border-left: 2px solid transparent; /* set inline per cat */
+  margin-left: -2px;
+}
+.row.ms-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 2px;
+}
+
+.hdr .lbl {
+  font-size: 8.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: #222; align-items: flex-end;
+  padding-bottom: 7px; border-bottom: 1px solid #1c1c1c;
+}
+.hdr .chart { height: 66px; border-bottom: 1px solid #1c1c1c; }
+
+.cat .lbl {
+  font-size: 8.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.9px; min-height: 34px; padding-top: 6px;
+  align-items: flex-end; padding-bottom: 4px;
+}
+.cat .chart { min-height: 34px; }
+
+.task { border-bottom: 1px solid rgba(255,255,255,0.022); }
+.task:hover .lbl:not(.ms) { color: #ffffff; }
+
+.bar {
+  position: absolute; height: 20px; top: 4px;
+  border-radius: 3px;
+  display: flex; align-items: center;
+  padding: 0 6px; gap: 5px;
+  cursor: pointer; overflow: hidden;
+  transition: filter 0.12s, transform 0.12s;
+}
+.bar:hover { filter: brightness(1.22); transform: scaleY(1.06); }
+.tag {
+  font-size: 7px; font-weight: 700; letter-spacing: 0.3px;
+  padding: 1px 4px; border-radius: 2px;
+  flex-shrink: 0; white-space: nowrap;
+}
+.bname { font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.03); pointer-events: none; }
+.gband { position: absolute; top: 0; bottom: 0; }
+
+.easter-btn {
+  position: absolute; top: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.2s; z-index: 10;
+  border-left: 1px solid rgba(255,255,255,0.04);
+  border-right: 1px solid rgba(255,255,255,0.04);
+}
+.easter-btn:hover { background: rgba(255,255,255,0.025) !important; }
+.easter-arrow { font-size: 8px; color: #2a2a2a; transition: transform 0.25s; line-height: 1; }
+.easter-label {
+  font-size: 5.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; color: #1e1e1e;
+  writing-mode: vertical-rl; transform: rotate(180deg); margin-top: 3px;
+}
+.easter-day { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(255,255,255,0.03); pointer-events: none; }
+
+/* Milestone badge on label side */
+.ms-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 3px;
+  font-size: 9px; margin-right: 6px; flex-shrink: 0;
+}
+
+.tt {
+  position: fixed; z-index: 1000;
+  background: #141414; border: 1px solid #2a2a2a;
+  border-radius: 7px; padding: 12px 16px;
+  max-width: 310px; pointer-events: none;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.75); display: none;
+}
+.tt-name { font-size: 11.5px; font-weight: 500; color: #d8d8d8; line-height: 1.45; margin-bottom: 8px; }
+.tt-row  { display: flex; align-items: center; gap: 8px; }
+.tt-badge { font-size: 8px; font-weight: 700; letter-spacing: 0.3px; padding: 2px 7px; border-radius: 3px; }
+.tt-dates { font-size: 9.5px; color: #484848; }
+.tt-tip { margin-top: 9px; padding-top: 9px; border-top: 1px solid #1e1e1e; font-size: 9px; color: #404040; line-height: 1.55; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #161616; }
+.leg { display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #363636; }
+.sw { width: 11px; height: 11px; border-radius: 2px; flex-shrink: 0; }
+.notes { margin-top: 11px; font-size: 9.5px; color: #2e2e2e; line-height: 1.85; }
+.notes b { color: #FFDE14; font-weight: 600; }
+.notes em { color: #3e3e3e; font-style: normal; }
+</style>
+</head>
+<body>
+
+<h1>Project Timeline</h1>
+<p class="sub">RaffClub Flow Build Out — Flows + Deliverability Fixes &ensp;·&ensp; Kick-off: Mon 30 Mar 2026 &ensp;·&ensp; <em>Click any bar for details · Click Easter band to expand</em></p>
+
+<div class="wrap"><div id="gantt"></div></div>
+
+<div class="legend">
+  <div class="leg"><div class="sw" style="background:#38BDF8"></div>Store API Integration</div>
+  <div class="leg"><div class="sw" style="background:#FFDE14"></div>Core 4 Flows</div>
+  <div class="leg"><div class="sw" style="background:#FB923C"></div>Deliverability Fixes</div>
+  <div class="leg">
+    <div class="sw" style="background:repeating-linear-gradient(-45deg,rgba(255,255,255,0.04),rgba(255,255,255,0.04) 3px,transparent 3px,transparent 7px);border:1px solid #2e2e2e;"></div>
+    External (RaffClub / Lee)
+  </div>
+  <div class="leg"><div class="sw" style="background:rgba(255,255,255,0.03);border:1px dashed #262626;"></div>Pre-work</div>
+  <div class="leg">⭐ Kick-off &ensp; 🚀 Launch</div>
+</div>
+
+<p class="notes">
+  <b>Easter:</b> Good Friday 3 Apr + Easter Monday 6 Apr — 4 working days in w/c 30 Mar, 4 in w/c 7 Apr.&ensp;
+  <b>Copywriting</b> starts Thu 2 Apr concurrent with RaffClub template approval.&ensp;
+  <b>Deliverability fixes</b> compressed into 1–2 days, concurrent with RaffClub flow review (Wed–Fri 15–17 Apr).&ensp;
+  Ideal target: <b>flows live Tue 21 Apr</b>.
+</p>
+
+<div class="tt" id="tt">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-row">
+    <span class="tt-badge" id="tt-badge"></span>
+    <span class="tt-dates" id="tt-dates"></span>
+  </div>
+  <div class="tt-tip" id="tt-tip"></div>
+</div>
+
+<script>
+const DAY_W            = 48;
+const EASTER_COLLAPSED = 28;
+const EASTER_EXPANDED  = 192;
+const AMEND_W          = 22;
+
+// Slots:
+// 0:Mon30Mar 1:Tue31Mar 2:Wed1Apr 3:Thu2Apr
+// [Easter: Fri3,Sat4,Sun5,Mon6]
+// 4:Tue7 5:Wed8 6:Thu9 7:Fri10
+// 8:Mon13 9:Tue14 10:Wed15 11:Thu16 12:Fri17
+// [Amend gap]
+// 13:Mon20 14:Tue21
+
+const DATES = [
+  ['30','Mar','Mon'],['31','Mar','Tue'],['1','Apr','Wed'],['2','Apr','Thu'],
+  ['7','Apr','Tue'], ['8','Apr','Wed'], ['9','Apr','Thu'],['10','Apr','Fri'],
+  ['13','Apr','Mon'],['14','Apr','Tue'],['15','Apr','Wed'],['16','Apr','Thu'],['17','Apr','Fri'],
+  ['20','Apr','Mon'],['21','Apr','Tue'],
+];
+const EASTER_DAYS = [
+  ['3','Apr','Fri','Good Friday'],['4','Apr','Sat',''],
+  ['5','Apr','Sun',''],['6','Apr','Mon','Easter Monday'],
+];
+
+let easterExpanded = false;
+function easterW() { return easterExpanded ? EASTER_EXPANDED : EASTER_COLLAPSED; }
+function slotX(s) {
+  let x = s * DAY_W;
+  if (s >= 4)  x += easterW();
+  if (s >= 13) x += AMEND_W;
+  return x;
+}
+function easterX() { return slotX(3) + DAY_W; }
+function amendX()  { return slotX(12) + DAY_W; }
+function chartW()  { return slotX(14) + DAY_W; }
+function dateStr(s) { const [d,m,dw]=DATES[s]; return `${dw} ${d} ${m}`; }
+function barGeom(s,e) { return { left:slotX(s)+2, width:slotX(e)+DAY_W-slotX(s)-4 }; }
+
+const CATS = {
+  i:{ label:'01 / Store API Integration', c:'#38BDF8',
+      solid:'rgba(56,189,248,0.16)',  solidBdr:'rgba(56,189,248,0.5)',
+      ext:'rgba(56,189,248,0.055)',   extBdr:'rgba(56,189,248,0.4)',
+      sep:'rgba(56,189,248,0.13)' },
+  f:{ label:'02 / Core 4 Flows', c:'#FFDE14',
+      solid:'rgba(255,222,20,0.16)',  solidBdr:'rgba(255,222,20,0.5)',
+      ext:'rgba(255,222,20,0.05)',    extBdr:'rgba(255,222,20,0.4)',
+      sep:'rgba(255,222,20,0.13)' },
+  d:{ label:'03 / Deliverability Fixes — concurrent with RaffClub flow review', c:'#FB923C',
+      solid:'rgba(251,146,60,0.16)',  solidBdr:'rgba(251,146,60,0.5)',
+      ext:'rgba(251,146,60,0.055)',   extBdr:'rgba(251,146,60,0.4)',
+      sep:'rgba(251,146,60,0.13)' },
+};
+
+// ms  = milestone (kickoff / launch)
+// pre = pre-work (greyed, italic)
+// ext = external dependency (client / Lee)
+const TASKS = [
+  // ── Integration
+  { cat:'i', n:'Reach out to Lee — arrange integration',       ow:'OLI',   s:0, e:0,
+    tip:'Fire off Mon 30 Mar morning. Keep brief — just need a confirmed date/call to kick the API work off.' },
+  { cat:'i', n:'Lee: Complete Omnisend store API integration', ow:'LEE',   s:0, e:3, ext:true,
+    tip:'External dependency. Chase Tue 31 Mar if no update. Aim for confirmation before Easter (Good Friday 3 Apr).' },
+  { cat:'i', n:'Confirm integration complete + test',          ow:'OLI',   s:4, e:4,
+    tip:'First working day back after Easter — Tue 7 Apr. Verify all events firing correctly in Omnisend before flow build begins.' },
+
+  // ── Core 4 Flows
+  { cat:'f', n:'Flow journeys mapped (weekend pre-work)',       ow:'OLI',   s:0, e:0, pre:true,
+    tip:'Done Sat 28 / Sun 29 Mar. All 4 flow journey maps ready to walk through on kickoff call Mon 30 Mar.' },
+  { cat:'f', n:'Kickoff call',                                  ow:'BOTH',  s:0, e:0, ms:true, icon:'⭐',
+    tip:'Mon 30 Mar. Walk RaffClub through strategy and content plan for all 4 flows. Cover: email purpose, sequence logic, tone of voice, CTAs. Pre-send a short agenda.' },
+  { cat:'f', n:'Design templates',                              ow:'OLI',   s:1, e:2,
+    tip:'Tue 31 Mar – Wed 1 Apr. Build base template components for all flows. Send to RaffClub for sign-off end of day Wed 1 Apr — copywriting starts immediately after.' },
+  // Concurrent: copywriting + client approval both start Thu 2 Apr
+  { cat:'f', n:'Copywriting — all 4 flows (16–24 emails)',      ow:'OLI',   s:3, e:7,
+    tip:'Thu 2 Apr – Fri 10 Apr (~5 working days across Easter). Starts immediately after design templates wrap — no need to wait for RaffClub approval. Welcome 5–7, Post-purchase 5–7, Browse Abandon 3–5, Abandon Cart 3–5.' },
+  { cat:'f', n:'RaffClub: Approve design templates',             ow:'RAFF',  s:3, e:4, ext:true,
+    tip:'Thu 2 Apr – Tue 7 Apr — concurrent with copywriting. RaffClub has the Easter weekend to review. Chase first thing Tue 7 Apr if no response.' },
+  { cat:'f', n:'Welcome + Post-purchase → into design',         ow:'OLI',   s:8, e:8,
+    tip:'Mon 13 Apr. Drop finalised copy into design templates for Welcome and PP flows. Present to client same day or first thing Tue.' },
+  { cat:'f', n:'Browse Abandon + Abandon Cart → into design',   ow:'OLI',   s:9, e:9,
+    tip:'Tue 14 Apr. Drop copy into design templates for BA and AC flows. Present alongside or same day as Welcome/PP.' },
+  // Client gets 3 working days (Wed 15 – Fri 17)
+  { cat:'f', n:'RaffClub: Review all flows + submit feedback',   ow:'RAFF',  s:10,e:12, ext:true,
+    tip:'Wed 15 – Fri 17 Apr (3 working days). Consolidated written feedback only — no drip-fed amends. Make clear this gates the live date. Chase Thu 16 if quiet.' },
+  // Action edits can only start once feedback is in — Mon 20
+  { cat:'f', n:'Action RaffClub edits',                          ow:'OLI',   s:13,e:13,
+    tip:'Mon 20 Apr. Cannot start until all RaffClub feedback is submitted. Minor amends only — significant rework extends into Tue.' },
+  { cat:'f', n:'Build + set all flows live',                    ow:'OLI',   s:14,e:14, ms:true, icon:'🚀',
+    tip:'Tue 21 Apr. Build all 4 flows in Omnisend. QA each trigger, logic path, and send condition. Set live and confirm with client.' },
+
+  // ── Deliverability — compressed, concurrent with client flow review (slots 10–12)
+  { cat:'d', n:'Liaise with Lee — flag auth record issues',         ow:'OLI', s:0,  e:1,
+    tip:'Mon 30 – Tue 31 Mar. Raise auth fixes alongside integration kick-off. Audit SPF, DKIM, DMARC — brief Lee on exactly what needs correcting.' },
+  { cat:'d', n:'Inbox placement test + report findings',            ow:'OLI', s:10, e:10,
+    tip:'Wed 15 Apr. Run via GlockApps or Mail Tester. Document inbox vs spam rates by provider. Can run same day as list clean.' },
+  { cat:'d', n:'List clean (fakes, dupes, hard bounces, unsubs)',   ow:'OLI', s:10, e:10,
+    tip:'Wed 15 Apr. Concurrent with inbox placement test. Cross-reference existing suppressions — prioritise hard bounces and role-based addresses.' },
+  { cat:'d', n:'Establish exclusion segments',                      ow:'OLI', s:11, e:11,
+    tip:'Thu 16 Apr. Hard bounces, unsubscribes, negative sentiment, recent purchasers (PP flow takes over). One focused session.' },
+  { cat:'d', n:'Establish sending segments (engagement tiers)',     ow:'OLI', s:11, e:11,
+    tip:'Thu 16 Apr. Concurrent with exclusion segments. Low / moderate / high engagement tiers based on open/click recency.' },
+  { cat:'d', n:'Lee: Auth record corrections (SPF/DKIM/DMARC)',    ow:'LEE', s:10, e:13, ext:true,
+    tip:'External dependency. Lee implements DNS-level fixes. Chase by Thu 16 Apr if no confirmation. Verify all records via MXToolbox before going live.' },
+];
+
+function gapsHtml() {
+  const ex=easterX(), ew=easterW(), ax=amendX();
+  let cols='';
+  if (easterExpanded) {
+    EASTER_DAYS.forEach(([d,m,dw,n],i)=>{
+      cols+=`<div class="easter-day" style="left:${ex+i*DAY_W}px;width:${DAY_W}px;
+        background:repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,0.014) 3px,rgba(255,255,255,0.014) 6px);"></div>`;
+    });
+  }
+  return `${cols}
+    <div class="easter-btn" id="easter-btn"
+      style="left:${ex}px;width:${ew}px;
+        background:repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,255,255,0.012) 3px,rgba(255,255,255,0.012) 6px);">
+      <span class="easter-arrow" style="transform:rotate(${easterExpanded?180:0}deg);">▼</span>
+      <span class="easter-label">Easter</span>
+    </div>
+    <div class="gband" style="left:${ax}px;width:${AMEND_W}px;
+      background:repeating-linear-gradient(-45deg,transparent,transparent 3px,rgba(255,222,20,0.022) 3px,rgba(255,222,20,0.022) 6px);">
+      <span style="position:absolute;top:50%;left:50%;
+        transform:translate(-50%,-50%) rotate(-90deg);
+        font-size:5.5px;font-weight:700;text-transform:uppercase;
+        letter-spacing:0.3px;color:#1c1c1c;white-space:nowrap;">Amend</span>
+    </div>`;
+}
+
+function ticksHtml() {
+  return DATES.map((_,i)=>`<div class="tick" style="left:${slotX(i)}px"></div>`).join('');
+}
+
+function weekBandsHtml() {
+  const ex=easterX(),ew=easterW(),ax=amendX(),cw=chartW();
+  return [
+    {x:0,      w:ex,          label:'Week 1  ·  30 Mar – 2 Apr'},
+    {x:ex+ew,  w:ax-(ex+ew),  label:'Weeks 2 & 3  ·  7–17 Apr'},
+    {x:ax+AMEND_W, w:cw-(ax+AMEND_W), label:'If needed'},
+  ].map(b=>`<div style="position:absolute;left:${b.x}px;top:0;width:${b.w}px;
+    font-size:7px;font-weight:700;text-transform:uppercase;
+    letter-spacing:0.6px;color:#1c1c1c;text-align:center;padding-top:2px;">${b.label}</div>`).join('');
+}
+
+function dayLabelsHtml() {
+  let html=DATES.map(([d,m,dw],i)=>`
+    <div style="position:absolute;left:${slotX(i)}px;width:${DAY_W}px;top:24px;bottom:0;
+      display:flex;flex-direction:column;align-items:center;
+      justify-content:flex-end;padding-bottom:6px;gap:1px;">
+      <div style="font-size:12px;font-weight:600;color:#b0b0b0;line-height:1;">${d}</div>
+      <div style="font-size:7px;color:#2c2c2c;line-height:1;">${m}</div>
+      <div style="font-size:6.5px;text-transform:uppercase;letter-spacing:0.4px;color:#242424;line-height:1;">${dw}</div>
+    </div>`).join('');
+  if (easterExpanded) {
+    const ex=easterX();
+    EASTER_DAYS.forEach(([d,m,dw,note],i)=>{
+      html+=`<div style="position:absolute;left:${ex+i*DAY_W}px;width:${DAY_W}px;top:24px;bottom:0;
+        display:flex;flex-direction:column;align-items:center;
+        justify-content:flex-end;padding-bottom:6px;gap:1px;opacity:0.38;">
+        <div style="font-size:12px;font-weight:600;color:#555;line-height:1;">${d}</div>
+        <div style="font-size:7px;color:#222;line-height:1;">${m}</div>
+        <div style="font-size:6.5px;text-transform:uppercase;letter-spacing:0.4px;color:#1e1e1e;line-height:1;">${dw}</div>
+        ${note?`<div style="font-size:5.5px;color:#1e1e1e;letter-spacing:0.2px;white-space:nowrap;">${note}</div>`:''}
+      </div>`;
+    });
+  }
+  return html;
+}
+
+function buildGantt() {
+  const cw=chartW();
+  const gantt=document.getElementById('gantt');
+  let html='';
+
+  html+=`<div class="row hdr">
+    <div class="lbl">Task</div>
+    <div class="chart" style="width:${cw}px;">${gapsHtml()}${weekBandsHtml()}${dayLabelsHtml()}</div>
+  </div>`;
+
+  let lastCat=null;
+  TASKS.forEach(t=>{
+    const cat=CATS[t.cat];
+    if (t.cat!==lastCat) {
+      html+=`<div class="row cat">
+        <div class="lbl" style="color:${cat.c};border-bottom:1px solid ${cat.sep};">${cat.label}</div>
+        <div class="chart" style="width:${cw}px;border-bottom:1px solid ${cat.sep};">${gapsHtml()}</div>
+      </div>`;
+      lastCat=t.cat;
+    }
+
+    const {left,width}=barGeom(t.s,t.e);
+    let bg,border,textColor,tagBg,tagColor;
+
+    if (t.ms) {
+      bg=cat.c; border='none'; textColor='#111';
+      tagBg='rgba(0,0,0,0.14)'; tagColor='rgba(0,0,0,0.45)';
+    } else if (t.pre) {
+      bg='rgba(255,255,255,0.03)'; border='1px dashed #242424'; textColor='#343434';
+      tagBg='rgba(255,255,255,0.04)'; tagColor='#2a2a2a';
+    } else if (t.ext) {
+      bg=`repeating-linear-gradient(-45deg,${cat.ext},${cat.ext} 4px,transparent 4px,transparent 8px)`;
+      border=`1.5px solid ${cat.extBdr}`; textColor=cat.c;
+      tagBg='rgba(0,0,0,0.35)'; tagColor=cat.c;
+    } else {
+      bg=cat.solid; border=`1px solid ${cat.solidBdr}`; textColor='#c8c8c8';
+      tagBg='rgba(0,0,0,0.22)'; tagColor='rgba(255,255,255,0.4)';
+    }
+
+    // Label classes
+    const lblClass = t.pre ? 'pre' : t.ms ? 'ms' : t.ext ? 'ext' : '';
+
+    // Milestone label: icon badge + name
+    let lblInner = t.n;
+    if (t.ms && t.icon) {
+      lblInner = `<span class="ms-badge" style="background:${cat.c}22;color:${cat.c};">${t.icon}</span>${t.n}`;
+    }
+
+    // Row classes + milestone left-border style
+    const rowClass = t.ms ? 'row task ms-row' : 'row task';
+    const rowStyle = t.ms ? `border-left:2px solid ${cat.c};` : '';
+
+    const barName  = t.n.replace(/^[⭐🚀✓]\s*/,'');
+    const dateRange= t.s===t.e ? dateStr(t.s) : `${dateStr(t.s)} → ${dateStr(t.e)}`;
+    const safeN    = t.n.replace(/"/g,'&quot;');
+    const safeTip  = (t.tip||'').replace(/"/g,'&quot;');
+
+    html+=`<div class="${rowClass}" style="${rowStyle}">
+      <div class="lbl ${lblClass}">${lblInner}</div>
+      <div class="chart" style="width:${cw}px;">
+        ${gapsHtml()}${ticksHtml()}
+        <div class="bar"
+          style="left:${left}px;width:${Math.max(width,10)}px;background:${bg};border:${border};color:${textColor};"
+          data-name="${safeN}" data-owner="${t.ow}" data-dates="${dateRange}"
+          data-catc="${cat.c}" data-tip="${safeTip}">
+          <span class="tag" style="background:${tagBg};color:${tagColor};">${t.ow}</span>
+          <span class="bname">${barName}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  gantt.innerHTML=html;
+  bindEvents();
+}
+
+function bindEvents() {
+  document.querySelectorAll('#easter-btn').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      easterExpanded=!easterExpanded;
+      buildGantt();
+    });
+  });
+
+  const tt=document.getElementById('tt'),
+        ttName=document.getElementById('tt-name'),
+        ttBadge=document.getElementById('tt-badge'),
+        ttDates=document.getElementById('tt-dates'),
+        ttTip=document.getElementById('tt-tip');
+
+  document.querySelectorAll('.bar').forEach(bar=>{
+    bar.addEventListener('click',e=>{
+      e.stopPropagation();
+      ttName.textContent=bar.dataset.name;
+      ttBadge.textContent=bar.dataset.owner;
+      ttBadge.style.background=bar.dataset.catc+'28';
+      ttBadge.style.color=bar.dataset.catc;
+      ttDates.textContent=bar.dataset.dates;
+      const tip=bar.dataset.tip||'';
+      ttTip.textContent=tip;
+      ttTip.style.display=tip?'block':'none';
+      const r=bar.getBoundingClientRect();
+      let top=r.bottom+8,left=r.left;
+      if (left+316>window.innerWidth) left=window.innerWidth-320;
+      if (top+140>window.innerHeight) top=r.top-140;
+      tt.style.cssText=`display:block;top:${top}px;left:${left}px;`;
+    });
+  });
+
+  document.addEventListener('click',()=>document.getElementById('tt').style.display='none');
+}
+
+buildGantt();
+</script>
+</body>
+</html>
